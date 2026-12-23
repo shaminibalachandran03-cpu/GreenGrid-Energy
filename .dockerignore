@@ -1,0 +1,11 @@
+.venv/
+.git/
+.github/
+terraform/
+ansible/
+monitoring/
+docs/
+tests/
+__pycache__/
+*.pyc
+.env
