@@ -1,0 +1,42 @@
+services:
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    restart: unless-stopped
+    command: [--config.file=/etc/prometheus/prometheus.yml, --web.config.file=/etc/prometheus/web.yml, --storage.tsdb.retention.time=3d]
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./alerts.yml:/etc/prometheus/alerts.yml:ro
+      - ./secrets/web.yml:/etc/prometheus/web.yml:ro
+      - ./secrets/prom_pw:/etc/prometheus/prom_pw:ro
+    ports: ["127.0.0.1:9090:9090"]
+    networks: [default, app-net]
+  alertmanager:
+    image: prom/alertmanager:v0.35.1
+    restart: unless-stopped
+    volumes: ["./alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro", "./secrets/slack:/etc/alertmanager/slack:ro"]
+  node:
+    image: prom/node-exporter:v1.13.1
+    restart: unless-stopped
+    command: [--path.rootfs=/host]
+    pid: host
+    volumes: ["/:/host:ro,rslave"]
+  blackbox:
+    image: prom/blackbox-exporter:v0.30.0
+    restart: unless-stopped
+    networks: [default, app-net]
+  grafana:
+    image: grafana/grafana:13.4.1
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/graf_pw
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./secrets/graf_pw:/run/graf_pw:ro
+      - ./secrets/prom_pw:/run/prom_pw:ro
+      - ./ds.yml:/etc/grafana/provisioning/datasources/ds.yml:ro
+      - ./dash.yml:/etc/grafana/provisioning/dashboards/dash.yml:ro
+      - ./dashboards:/var/lib/grafana/dashboards:ro
+    ports: ["127.0.0.1:3001:3000"]
+networks:
+  app-net:
+    external: true

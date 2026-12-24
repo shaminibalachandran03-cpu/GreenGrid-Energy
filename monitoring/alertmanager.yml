@@ -1,0 +1,4 @@
+route: {receiver: slack, group_wait: 10s}
+receivers:
+  - name: slack
+    slack_configs: [{api_url_file: /etc/alertmanager/slack, send_resolved: true}]
